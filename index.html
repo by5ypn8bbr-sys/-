@@ -1,29 +1,111 @@
 
+
 <!DOCTYPE html>
 <html lang="ar" dir="rtl">
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
-<title>موقعي الأول</title>
+<title>كاميرتي</title>
 <style>
 body {
   background: #101827;
   color: white;
-  font-family: Arial;
+  font-family: Arial, sans-serif;
   text-align: center;
-  padding: 60px 20px;
+  padding: 25px 15px;
 }
-h1 {
-  color: #38bdf8;
+h1 { color: #38bdf8; }
+p { color: #cbd5e1; }
+video, canvas, img {
+  width: 100%;
+  max-width: 400px;
+  border-radius: 15px;
+  margin: 15px auto;
 }
-p {
-  font-size: 20px;
+button {
+  background: #0284c7;
+  color: white;
+  border: 0;
+  padding: 14px 22px;
+  margin: 8px;
+  border-radius: 10px;
+  font-size: 17px;
 }
+button:disabled { opacity: .5; }
+#preview { display: none; }
 </style>
 </head>
 <body>
-<h1>أهلاً بكم في موقعي</h1>
-<p>هذا أول موقع إلكتروني أقوم بإنشائه ❤️</p>
+
+<h1>📸 كاميرتي</h1>
+<p>افتح الكاميرا والتقط صورة لنفسك، ثم عاينها وشاركها إذا رغبت.</p>
+
+<video id="camera" autoplay playsinline></video>
+<canvas id="canvas" style="display:none"></canvas>
+<img id="preview" alt="معاينة الصورة">
+
+<br>
+<button id="start">تشغيل الكاميرا</button>
+<button id="capture" disabled>التقاط الصورة</button>
+<button id="share" disabled>مشاركة الصورة</button>
+
+<script>
+const video = document.getElementById("camera");
+const canvas = document.getElementById("canvas");
+const preview = document.getElementById("preview");
+const capture = document.getElementById("capture");
+const share = document.getElementById("share");
+
+let photo = null;
+let stream = null;
+
+document.getElementById("start").onclick = async () => {
+  try {
+    stream = await navigator.mediaDevices.getUserMedia({
+      video: { facingMode: "user" },
+      audio: false
+    });
+    video.srcObject = stream;
+    capture.disabled = false;
+  } catch (error) {
+    alert("تعذر تشغيل الكاميرا. تأكد من السماح باستخدامها.");
+  }
+};
+
+capture.onclick = () => {
+  canvas.width = video.videoWidth;
+  canvas.height = video.videoHeight;
+  canvas.getContext("2d").drawImage(
+    video, 0, 0, canvas.width, canvas.height
+  );
+
+  photo = canvas.toDataURL("image/jpeg", 0.9);
+  preview.src = photo;
+  preview.style.display = "block";
+  share.disabled = false;
+};
+
+share.onclick = async () => {
+  if (!photo) return;
+
+  const blob = await (await fetch(photo)).blob();
+  const file = new File([blob], "my-photo.jpg", {
+    type: "image/jpeg"
+  });
+
+  if (navigator.canShare && navigator.canShare({ files: [file] })) {
+    await navigator.share({
+      files: [file],
+      title: "صورتي"
+    });
+  } else {
+    const link = document.createElement("a");
+    link.href = photo;
+    link.download = "my-photo.jpg";
+    link.click();
+  }
+};
+</script>
+
 </body>
 </html>
-
